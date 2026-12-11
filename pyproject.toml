@@ -1,0 +1,23 @@
+[build-system]
+requires = ["setuptools==80.9.0"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "cs593-refactoring-agents"
+version = "1.0.0"
+description = "Reproduce the CS593 five-method refactoring experiment."
+requires-python = ">=3.12,<3.13"
+dependencies = []
+
+[project.scripts]
+agent-eval = "agent_eval.cli:main"
+
+[tool.setuptools.packages.find]
+include = ["agent_eval*"]
+
+[tool.setuptools.package-data]
+agent_eval = ["agents/prompts/*.txt", "agents/graphify_tools/*.md", "agents/graphify_tools/*.yaml", "agents/graphify_tools/bin/*", "agents/skills/*/*.md", "refactor_assets/*"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+markers = ["docker: requires a Linux Docker engine"]

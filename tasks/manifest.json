@@ -1,0 +1,543 @@
+[
+  {
+    "instance_id": "albumentations-team__albumentations-2337",
+    "repo": "albumentations-team/albumentations",
+    "base_commit": "c650a540ad3e7ecfafda2f29c03f86af13775160",
+    "problem_statement": "Histopathology image analysis workflows increasingly rely on robust data augmentation to address the well-documented challenge of staining variability across laboratories. Hematoxylin and Eosin (H&E) stained tissue slides—ubiquitous in digital pathology—exhibit significant color and intensity differences due to protocol variations, scanner settings, and reagent batches. These inconsistencies introduce substantial domain shift, causing models trained on one dataset to underperform when deployed on images from different sources. While Albumentations offers extensive augmentation capabilities for general computer vision tasks, users working with histopathology imagery currently lack a dedicated, integrated solution to simulate realistic H&E staining variations during training.\n\nExisting color-space augmentations such as HueSaturationValue or RGB shifts prove insufficient for this domain-specific need. These generic transforms fail to model the biologically grounded relationship between stain concentrations and optical density, often producing artifacts or non-physiological color shifts that degrade training efficacy. Researchers attempting to bridge this gap must implement custom stain manipulation pipelines outside the library—requiring deep expertise in stain separation mathematics, optical density transformations, and tissue-aware masking. This fragmentation complicates pipeline reproducibility, increases maintenance overhead, and creates accessibility barriers for medical imaging practitioners who rely on Albumentations for streamlined augmentation workflows.\n\nTo address this gap, the library needs a new image-only transform named `HEStain`, accessible as `A.HEStain`, that operates on 3-channel RGB images (uint8 and float32). This transform must support multiple stain extraction strategies, selected via a `method` parameter accepting the string values `\"vahadane\"`, `\"macenko\"`, `\"preset\"`, and `\"random_preset\"`. Additional parameters should include `intensity_scale_range` and `intensity_shift_range` for controlling multiplicative and additive stain intensity variation, respectively, as well as an `augment_background` boolean flag that determines whether background regions are modified. When `augment_background` is set to `False`, background pixels must remain unchanged after augmentation.\n\nThe underlying stain separation and augmentation logic should reside in the functional module (conventionally imported as `fmain`) and expose several components with precise names and interfaces. A lightweight non-negative matrix factorization implementation named `SimpleNMF` must be provided, accepting an `n_iter` parameter at construction and exposing a `fit_transform` method that takes an optical density matrix of shape `(N, 3)` and returns a tuple of stain concentrations with shape `(N, 2)` and stain color vectors with shape `(2, 3)`. Both outputs must be non-negative, and the color vectors must be normalized to unit length (L2 norm equal to 1 per row). The reconstruction quality of `SimpleNMF` should be competitive with established implementations; specifically, its mean squared reconstruction error must not exceed twice that of scikit-learn's `sklearn.decomposition.NMF` when run with comparable iteration counts on the same input.\n\nTwo stain normalizer classes must be exposed from the functional module: `VahadaneNormalizer` and `MacenkoNormalizer`. Both must inherit from a common base and implement a `fit` method that accepts an RGB image and populates an attribute named `stain_matrix_target`. After fitting, `stain_matrix_target` must have shape `(2, 3)`, contain only non-negative values, and have rows normalized to unit length. `MacenkoNormalizer` must accept an `angular_percentile` parameter (used to control the robustness of extreme-angle estimation during stain vector extraction) and function correctly across a range of percentile values including edge cases such as 0, 50, 90, 99, and 99.9. Both normalizers should produce stain vectors that reasonably approximate known ground-truth H&E vectors when applied to synthetic images with controlled stain composition—specifically, the angular deviation between each estimated and true stain vector should remain within a tolerance of 45 degrees.\n\nA public function named `apply_he_stain_augmentation` must be exposed in the functional module with the signature `apply_he_stain_augmentation(img, stain_matrix, scale_factors, shift_values, augment_background)`. This function performs the core augmentation by decomposing the input image into stain concentrations via the provided stain matrix, applying the given scale and shift adjustments to the concentrations, and reconstructing the RGB image. When `scale_factors` increase only the hematoxylin channel (e.g., `[2.0, 1.0]` with zero shifts), the optical density in hematoxylin-rich tissue regions should measurably increase while eosin-rich regions remain stable. When both channels are scaled down (e.g., `[0.5, 0.5]`), optical density should decrease across all tissue regions. When `augment_background` is `False`, pixels identified as background must remain unchanged (within a tolerance of 1 intensity level for uint8 images).\n\nBecause `HEStain` is an image-only, 3-channel transform, it must be appropriately excluded from standard test suites that verify behavior on non-RGB inputs. Specifically, it should be excluded from tests covering float input preservation, mask fill value propagation, generic multichannel augmentation (including both integer and float variants with arbitrary channel counts), and the images-as-target test for grayscale inputs. The transform's integration into the augmentation definitions should exercise all three dynamic methods—`\"vahadane\"`, `\"macenko\"`, and `\"random_preset\"`—with representative parameter combinations.\n\nIntegrating this purpose-built augmentation mechanism that respects the physical principles of H&E staining will empower users to enhance model robustness directly within Albumentations' composable pipeline, without resorting to fragile external implementations or compromising scientific validity. This capability is essential for advancing the library's utility in medical AI applications where staining consistency cannot be guaranteed.\n\nThe stain-vector row order is part of the public contract. Whenever `VahadaneNormalizer` or `MacenkoNormalizer` estimates an H&E stain matrix, `stain_matrix_target[0]` must correspond to the hematoxylin vector and `stain_matrix_target[1]` must correspond to the eosin vector. Tests are allowed to compare row 0 with the known hematoxylin vector and row 1 with the known eosin vector directly; returning the same two vectors in swapped order is not acceptable for this benchmark.\n\nThe generic-test integration requirement is represented in the test suite by adding `A.HEStain` to the exclusion/skip sets for those generic tests. In other words, `A.HEStain` should not be exercised by the standard float-preservation, mask-fill, arbitrary multichannel, arbitrary float-multichannel, differing-channel-count, or grayscale images-as-target tests; adding it to those exclusion collections is the required behavior, not a contradiction of the exclusion requirement.\n",
+    "language": "python",
+    "suite": "promax",
+    "dataset": "swe-bench-promax/SWE-Bench-ProMax",
+    "revision": "b6f4fd65a18c0875ee410b1dcc32246c099ec03b",
+    "environment": {
+      "platform": "linux/amd64",
+      "working_dir": "/testbed",
+      "setup_commit": "c650a540ad3e7ecfafda2f29c03f86af13775160",
+      "source_tag": "key4127/refactor-dockerhub:albumentations-team__albumentations-2337",
+      "image": "key4127/refactor-dockerhub@sha256:a10ff983e5492c51b9f7206d1a05cbbe0feb7a6b8dadabb4438b1adef6eefd11"
+    },
+    "grading": {
+      "protocol": "existing-tests-v1",
+      "assets": {
+        "reference.patch": {
+          "path": "tasks/grading/promax/albumentations-team__albumentations-2337/reference.patch",
+          "sha256": "add433af0bbeb07e0a736035113c013c6f93d09c495f538eb3a85f12489c717d"
+        },
+        "evaluate.sh": {
+          "path": "tasks/grading/promax/albumentations-team__albumentations-2337/evaluate.sh",
+          "sha256": "4566e58af28d3820917532bbc98f66e1556170e5f9e1d308f516aab849362df6"
+        }
+      },
+      "timeout_seconds": 2400
+    }
+  },
+  {
+    "instance_id": "stanfordnlp__dspy-8105",
+    "repo": "stanfordnlp/dspy",
+    "base_commit": "2513472b6e68fe16e420eae14f9c3fac667a5b47",
+    "problem_statement": "In the DSPy framework, a robust callback system enables developers to instrument critical operations—such as language model invocations, prediction steps, and program executions—for observability, usage tracking, logging, and integration with monitoring tools. These callbacks reliably trigger around synchronous method calls, capturing inputs, outputs, errors, and execution context to support debugging, auditing, and operational visibility across workflows.\n\nHowever, when asynchronous execution paths are used—specifically through the `acall` methods available in language model clients (`BaseLM`), the `Predict` module, and top-level `Program` instances—the callback machinery fails to engage. During async invocations, none of the registered start or end handlers execute: no instrumentation events are emitted, input/output payloads go unrecorded, exceptions aren't reported to callbacks, and active call context (such as nested call IDs) isn't properly managed. This creates a silent observability gap where async operations effectively bypass the entire callback pipeline. For teams relying on callbacks to track token usage, latency metrics, or execution traces in production environments—especially those leveraging async patterns for scalability or concurrency—this omission results in incomplete telemetry, fragmented audit trails, and reduced confidence in monitoring coverage.\n\nThe discrepancy is particularly impactful because the framework presents synchronous and asynchronous interfaces as functionally equivalent pathways. Users reasonably expect consistent instrumentation behavior regardless of invocation style. When callbacks silently fail to trigger during async execution, it undermines trust in the observability layer and complicates efforts to maintain uniform visibility across mixed sync/async codebases. The system should ensure that all instrumented entry points—whether synchronous or asynchronous—participate fully in the callback lifecycle, preserving context integrity and delivering reliable, end-to-end visibility for every operation.",
+    "language": "python",
+    "suite": "promax",
+    "dataset": "swe-bench-promax/SWE-Bench-ProMax",
+    "revision": "b6f4fd65a18c0875ee410b1dcc32246c099ec03b",
+    "environment": {
+      "platform": "linux/amd64",
+      "working_dir": "/testbed",
+      "setup_commit": "2513472b6e68fe16e420eae14f9c3fac667a5b47",
+      "source_tag": "key4127/refactor-dockerhub:stanfordnlp__dspy-8105",
+      "image": "key4127/refactor-dockerhub@sha256:cf685459f033dd2af19ae07998efe312c87b3abd91acbb621e84d76ce028bd47"
+    },
+    "grading": {
+      "protocol": "existing-tests-v1",
+      "assets": {
+        "reference.patch": {
+          "path": "tasks/grading/promax/stanfordnlp__dspy-8105/reference.patch",
+          "sha256": "dbb2022e527cd00d2721fc99fe6314e81b02208f20f4ee9ba2f7b491bc695041"
+        },
+        "evaluate.sh": {
+          "path": "tasks/grading/promax/stanfordnlp__dspy-8105/evaluate.sh",
+          "sha256": "e732fe14134746f51002453b4dcdf05226d1b7b158730050a8b9fd076d9ad19e"
+        }
+      },
+      "timeout_seconds": 2400
+    }
+  },
+  {
+    "instance_id": "google__adk-python-c_19315fe",
+    "repo": "google/adk-python",
+    "base_commit": "6dbe851fca34659dcbbc5048193a9fe46d86d124",
+    "problem_statement": "When integrating with MCP (Model Context Protocol) servers that enforce authentication across all endpoints—including the tool enumeration endpoint—the ADK currently fails to include required authentication credentials during the initial tool listing phase. While authentication headers are correctly applied when invoking individual tools, the request to fetch the available tool list (`list-tools`) is transmitted without any authentication context. This discrepancy causes the MCP server to reject the enumeration request, typically returning an HTTP 401 Unauthorized response. Consequently, the toolset remains empty, preventing any subsequent tool usage even when valid credentials are configured and would otherwise succeed during actual tool invocation.\n\nTo resolve this, the authentication header generation logic currently embedded within `McpTool` must be extracted into a dedicated, reusable utility module. Specifically, a new module named `mcp_auth_utils` must be created at `google.adk.tools.mcp_tool.mcp_auth_utils`. This module must expose a public function called `get_mcp_auth_headers` that accepts an `auth_scheme` (an optional authentication scheme such as `HTTPBase` or `APIKey`) and a `credential` (an optional `AuthCredential`) and returns either a dictionary of HTTP headers or `None`. Both `McpTool` (for tool invocation) and `McpToolset` (for tool listing via `get_tools`) must use this shared function to produce authentication headers, ensuring consistent behavior across discovery and execution.\n\nThe `get_mcp_auth_headers` function must handle several credential types and produce specific diagnostics when configurations are invalid or incomplete. When an HTTP credential is provided but the `auth_scheme` is missing or is not an instance of `HTTPBase`, the function must log a warning with the exact message \"HTTP credential provided, but auth_scheme is missing or not HTTPBase.\" and return `None`. For HTTP Basic authentication, if either the username or password is missing, the function must log a warning reading exactly \"Basic auth scheme missing username or password.\" and return `None`. When an API key credential is provided but the `auth_scheme` is missing or not an `APIKey` instance, the function must log a warning with the exact text \"API key credential provided, but auth_scheme is missing or not APIKey.\" and return `None`. If an API key scheme specifies a location other than the header (such as query or cookie), the function must raise a `ValueError` whose message contains the exact phrase \"MCP tools only support header-based API key authentication.\" — this wording is required precisely as stated. When service account credentials are encountered, the function must log a warning with the exact message \"Service account credentials should be exchanged for an access token before calling get_mcp_auth_headers.\" and return `None`.\n\nWithin the `McpToolset.get_tools` method, when an `auth_scheme` is configured, the toolset must resolve the credential (using `CredentialManager`) and then call `get_mcp_auth_headers` to obtain authentication headers. These authentication headers must be merged with any headers returned by the optional `header_provider`, and the combined set of headers must be passed to the session manager's `create_session` call. This ensures that the session used for tool enumeration carries proper authentication, matching the behavior already present during tool execution.\n\nThis refactoring addresses the core inconsistency: credentials that function correctly for tool execution will now also be applied during discovery, enabling the ADK to operate with secured MCP environments where authentication is uniformly required across all protocol interactions.",
+    "language": "python",
+    "suite": "promax",
+    "dataset": "swe-bench-promax/SWE-Bench-ProMax",
+    "revision": "b6f4fd65a18c0875ee410b1dcc32246c099ec03b",
+    "environment": {
+      "platform": "linux/amd64",
+      "working_dir": "/testbed",
+      "setup_commit": "6dbe851fca34659dcbbc5048193a9fe46d86d124",
+      "source_tag": "key4127/refactor-dockerhub:google__adk-python-c_19315fe",
+      "image": "key4127/refactor-dockerhub@sha256:b5e990765a284b297c3f910e80eda48fdaeb900a2c2c518db057ec0c5a04ed6b"
+    },
+    "grading": {
+      "protocol": "existing-tests-v1",
+      "assets": {
+        "reference.patch": {
+          "path": "tasks/grading/promax/google__adk-python-c_19315fe/reference.patch",
+          "sha256": "fe2460f7e962efbbadb37ae138eb8e68201a3b20b8a64e58016f61554b31ab30"
+        },
+        "evaluate.sh": {
+          "path": "tasks/grading/promax/google__adk-python-c_19315fe/evaluate.sh",
+          "sha256": "b8103efb3fd2b67b24c4b037e91d9cc8100e79234af6c3c1724c398bc51c94bd"
+        }
+      },
+      "timeout_seconds": 2400
+    }
+  },
+  {
+    "instance_id": "django__django-19643",
+    "repo": "django/django",
+    "base_commit": "fda3c1712a1eb7b20dfc91e6c9abae32bd64d081",
+    "problem_statement": "Django's template system lacks native support for defining and reusing named template fragments within a single template file. Developers who need to repeat a structured fragment—such as a card, form element, or list item—within the same template must either duplicate the markup or extract it into a separate file for use with `{% include %}`. This causes filesystem sprawl and obscures the logical relationship between a fragment and its parent template. Similarly, when a view needs to render only a specific section of a template (for example, returning a single updated row in an AJAX response), there is no mechanism to target a named section; developers must render the entire template and discard unwanted output, or maintain parallel template files.\n\nTo address both problems, the template engine should introduce two new built-in tags, `{% partialdef %}` and `{% partial %}`, along with a fragment-addressing syntax using the `#` separator (e.g., `\"template.html#partial_name\"`), a supporting `PartialTemplate` class, and a `DeferredSubDict` utility.\n\nThe `{% partialdef name %}...{% endpartialdef %}` tag declares a named fragment. The closing tag may optionally repeat the name for readability, as in `{% endpartialdef name %}`. By default the definition does not emit output at the point of definition; adding the keyword `inline` (lowercase only) as a second argument causes the content to render immediately in place while still registering the partial for later reuse. Partial names may contain dots, slashes, colons, hyphens, exclamation marks, at-signs, percent signs, ampersands, plus signs, commas, semicolons, brackets, parentheses, curly braces, quoted spaces, and similar characters—any token that does not contain a newline. This broad name grammar is an explicit public contract: an implementation that only accepts `[A-Za-z0-9_-]`, `\\w`, or `[-_\\w]+` style names is insufficient, even if it handles simple names such as `test-partial`. Nesting is supported: a `partialdef` may appear inside another `partialdef`, and each is independently addressable.\n\nThe `{% partial name %}` tag renders the content of a previously (or subsequently) defined partial. Forward references are allowed: a `{% partial %}` tag may appear before its corresponding `{% partialdef %}` in the same template, because partial resolution is deferred to render time via a `DeferredSubDict` that wraps the parser's `extra_data` dictionary under the key `\"partials\"`. The `DeferredSubDict` class must be importable from `django.utils.datastructures`; it takes a parent dict and a deferred key, and delegates `__getitem__` lookups to `parent_dict[deferred_key][key]` at access time, reflecting any mutations to the parent. If the deferred key is missing, a `KeyError` is raised; if the value under the deferred key is not a dict, a `TypeError` is raised as the intended observable behavior, including for string, list, integer, `None`, or other non-dict child values. A missing child key inside an existing dict still raises `KeyError`.\n\nParsed partials are stored in `parser.extra_data[\"partials\"]` as a dict mapping partial names to `PartialTemplate` instances. The compiled template object exposes them via `template.extra_data[\"partials\"]`. Each `PartialTemplate` instance must provide a `_render(self, context)` method (for test instrumentation parity with `Template._render`), a `render(self, context)` method, a `.source` property that returns the exact source substring from `{% partialdef ... %}` through `{% endpartialdef %}` (including the tags themselves, preserving all whitespace), and a `find_partial_source(self, full_source, partial_name)` method that locates the source substring of a named partial within a full template source string, correctly handling empty partials, consecutive partials, nested partials, named end tags, unnamed end tags, and mixed named/unnamed end tags, and returning an empty string when the partial is not found. Source extraction must honor the same broad partial-name grammar described above; it must not depend on a narrow `\\w`/hyphen-only regular expression that would fail complex valid names. The `PartialTemplate` class must be importable from `django.template` (i.e., exported from `django.template.__init__`), and test infrastructure in `django.test.utils` must save and patch `PartialTemplate._render` alongside `Template._render` during `setup_test_environment` and restore it in `teardown_test_environment`.\n\nThe template engine's `get_template` method must support the `\"template_name#partial_name\"` addressing syntax. When a `#` separator is present, the engine loads the base template, then looks up the named partial in `template.extra_data[\"partials\"][partial_name]`. The returned object must have a `.template` attribute through which `.template.source` yields the partial's source text and `.template.engine` yields the engine instance. If the base template itself does not exist, the resulting `TemplateDoesNotExist` exception must carry `tried` entries with the base template name, and the first tried entry must expose an origin whose `template_name` is exactly the base template name, e.g. `exception.tried[0][0].template_name == \"not_there.html\"` for `\"not_there.html#not-a-partial\"`. If the base template exists but the partial is not found (including cases where `extra_data` is missing, `None`, not a dict, has no `\"partials\"` key, or the partials dict lacks the requested name), raise `TemplateDoesNotExist` for the partial name: the exception's primary message/first argument must be the requested partial name, and `str(exception)` must contain that partial name so Django's `assertRaisesMessage(TemplateDoesNotExist, partial_name)` passes. This partial-missing case is a message-inclusion contract, not a requirement that `str(exception)` be exactly equal to the partial name; any `tried` metadata for this case is optional and secondary. Invalid template names (such as `None`, empty string, `\"#\"`, `\"#name\"`, or non-string values like `123`) must raise `TemplateDoesNotExist` with a message containing `str(template_name)`, so `assertRaisesMessage(TemplateDoesNotExist, str(template_name))` passes for each invalid value. The `{% include %}` tag must also support the `#` syntax, so `{% include \"template.html#partial_name\" %}` renders only that fragment.\n\nThe cached template loader must cache the base template such that loading both the full template and a partial from it results in only a single filesystem read.\n\nParsing errors must raise `TemplateSyntaxError` with the following exact messages: `\"'partialdef' tag requires a name\"` when no name is given; `\"'partialdef' tag takes at most 2 arguments\"` when more than two arguments are provided; `\"The 'inline' argument does not have any parameters\"` when `inline` is misspelled, uppercased, or given parameters (e.g., `inline=true` or `INLINE`); `\"Unclosed tag on line 1: 'partialdef'\"` (with appropriate line number) when the end tag is missing; the standard `\"Invalid block tag on line N: 'endpartialdef'\"` message (with the correct line number) when a mismatched or unexpected `endpartialdef` is encountered, and the expected-tags hint must include `'endpartialdef inner'` or `'endpartialdef outer'` as appropriate for broken nesting; `\"expected 'endpartialdef' or 'endpartialdef testing-name'.\"` when the closing tag carries a name that does not match the opening tag; `\"Partial 'testing-name' is already defined in the 'template_name' template.\"` (with the actual partial and template names substituted) when a duplicate partial name is declared in the same template, whether at the same level or nested; and `\"Partial 'undefined' is not defined in the current template.\"` at render time when `{% partial %}` references a name that was never defined. The `{% partial %}` tag with no argument must produce `\"'partial' tag requires a single argument\"`, and `{% endpartial %}` must be rejected as an invalid block tag.\n\nPartials must work correctly with template inheritance (`{% extends %}` and `{% block %}`), including use of `{{ block.super }}`, and with `{% include %}` of templates that themselves define partials. Debug information must be correctly propagated: `PartialTemplate` must implement `get_exception_info(self, exception, token)` that delegates to the origin template, and runtime errors within partials must produce `template_debug` data with correct `during`, `line`, `name`, and `message` fields. Context variables must be accessible within partials, and the `render_to_string` function must make context available on the response when used in views.\n\nThe set of valid partial names intentionally includes the composite token `INLINEwith+plus` as a single name. This exact token has no whitespace or newline and must be accepted by `{% partialdef INLINEwith+plus %}` and by fragment lookup in the same way as the other listed names.\n\nPartial-name parsing must also accept a quoted template-tag argument containing spaces as a single partial name. The exact valid-name fixture includes the string `\"'space in name'\"` as written, including its surrounding single quotes in the template source `{% partialdef 'space in name' %}`; this must be accepted and registered as one name rather than rejected as multiple whitespace-separated arguments. More generally, the phrase \"any token that does not contain a newline\" includes Django template parser tokens that use quotes to contain spaces, so quoted names with spaces are valid while names containing an actual newline are invalid.\n",
+    "language": "python",
+    "suite": "promax",
+    "dataset": "swe-bench-promax/SWE-Bench-ProMax",
+    "revision": "b6f4fd65a18c0875ee410b1dcc32246c099ec03b",
+    "environment": {
+      "platform": "linux/amd64",
+      "working_dir": "/testbed",
+      "setup_commit": "fda3c1712a1eb7b20dfc91e6c9abae32bd64d081",
+      "source_tag": "key4127/refactor-dockerhub:django__django-19643",
+      "image": "key4127/refactor-dockerhub@sha256:cf5a9559afe5b0e9c944f3b81d913d089250a86cc889b296a1d0ceb1d9f5f7cf"
+    },
+    "grading": {
+      "protocol": "existing-tests-v1",
+      "assets": {
+        "reference.patch": {
+          "path": "tasks/grading/promax/django__django-19643/reference.patch",
+          "sha256": "b5af3c8d8df1104f557adbd1c7d5a082fbeabd89ef0555d719e61fc7da56d6aa"
+        },
+        "evaluate.sh": {
+          "path": "tasks/grading/promax/django__django-19643/evaluate.sh",
+          "sha256": "4842f0e922ab1535822bfd513a96fa98fb087f40a90652d29e69855d9a3b9fca"
+        }
+      },
+      "timeout_seconds": 2400
+    }
+  },
+  {
+    "instance_id": "pypa__pipenv-6373",
+    "repo": "pypa/pipenv",
+    "base_commit": "29b4197693ad6d02bfe6c5b8034189ae345d35de",
+    "problem_statement": "Pipenv experiences inconsistent behavior when interacting with virtual environments created under POSIX-like environments running on Windows, such as MSYS2 MinGW or Cygwin. In these contexts, the Python interpreter correctly identifies the underlying OS as Windows (reporting `os.name` as `'nt'`), yet the virtual environments it generates follow POSIX conventions—placing executable scripts, activation files, and the Python binary inside a `bin` directory rather than the Windows-standard `Scripts` directory.\n\nThis mismatch causes pipenv to mislocate critical virtual environment components. Operations such as activating the environment, invoking `pipenv run`, or verifying the environment's existence fail unexpectedly. For example, pipenv may report that the activation script is missing when searching for `Scripts/activate.bat`, even though the script exists at `bin/activate`. Similarly, attempts to resolve the virtual environment's Python interpreter or other executables result in file-not-found errors because pipenv constructs paths using the incorrect directory name. These failures occur despite the virtual environment being fully functional when accessed directly outside pipenv.\n\nThe core issue arises from pipenv's current reliance on the host OS identifier alone (checking `os.name`) to determine the virtual environment's internal structure. Throughout multiple modules—including `pipenv.project`, `pipenv.environment`, and `pipenv.routines.shell`—the scripts directory is determined by inline conditional logic such as choosing `Scripts` when `os.name == \"nt\"` and `bin` otherwise. This approach does not account for scenarios where the Python runtime's platform identification diverges from the actual filesystem layout imposed by the interpreter's build environment, as is the case with MinGW-based CPython distributions on Windows (identifiable by the presence of `\"GCC\"` in `sys.version`), which report `os.name` as `'nt'` but use POSIX-style paths.\n\nTo resolve this, the scattered platform-conditional logic should be consolidated into a single reusable function named `virtualenv_scripts_dir`, located in the `pipenv.utils.virtualenv` module. This function must accept a base path (as a string) and return a `pathlib.Path` representing the platform-appropriate scripts directory within that base. Rather than branching on `os.name`, the function should rely on the Python runtime's own understanding of its path layout to determine the correct scripts directory name. On a native Windows environment, calling `virtualenv_scripts_dir('foobar')` must produce a path whose string representation is `foobar\\Scripts`. On POSIX systems—including MSYS2 MinGW environments running on Windows—the same call must produce `foobar/bin`. All existing call sites across pipenv that currently perform inline `os.name`-based directory selection should then be refactored to use this centralized function instead.\n\nDevelopers working in hybrid toolchains—particularly those using MinGW-based Python distributions on Windows—currently encounter disrupted workflows, with pipenv unable to reliably manage or interact with otherwise valid virtual environments. The problem manifests silently in path resolution logic across several modules, making diagnosis non-trivial without deep inspection of pipenv's internal path construction behavior. Centralizing this logic into `virtualenv_scripts_dir` not only fixes the MinGW/Cygwin compatibility issue but also eliminates redundant platform-checking code scattered throughout the codebase.",
+    "language": "python",
+    "suite": "promax",
+    "dataset": "swe-bench-promax/SWE-Bench-ProMax",
+    "revision": "b6f4fd65a18c0875ee410b1dcc32246c099ec03b",
+    "environment": {
+      "platform": "linux/amd64",
+      "working_dir": "/testbed",
+      "setup_commit": "29b4197693ad6d02bfe6c5b8034189ae345d35de",
+      "source_tag": "key4127/refactor-dockerhub:pypa__pipenv-6373",
+      "image": "key4127/refactor-dockerhub@sha256:b702df0385032079dd0cbffb14339e475d8a746a30a591552a38e6dd9ea7c277"
+    },
+    "grading": {
+      "protocol": "existing-tests-v1",
+      "assets": {
+        "reference.patch": {
+          "path": "tasks/grading/promax/pypa__pipenv-6373/reference.patch",
+          "sha256": "5ccbddb5d1961a07f5bd8a1c3b30da0615a461eccc936bd8b8b279452671263f"
+        },
+        "evaluate.sh": {
+          "path": "tasks/grading/promax/pypa__pipenv-6373/evaluate.sh",
+          "sha256": "d91870f15d297be9233e723ecfb72ca06b26bda9ef4976630901dd437d66e213"
+        }
+      },
+      "timeout_seconds": 2400
+    }
+  },
+  {
+    "instance_id": "stanfordnlp__dspy-9047",
+    "repo": "stanfordnlp/dspy",
+    "base_commit": "342a9d65f6e3d07c8ef0bc933da8e56e4593d151",
+    "problem_statement": "When using DSPy's evaluation framework with examples that include `dspy.History` objects—commonly employed to track interaction sequences in multi-turn or stateful workflows—a serialization failure occurs during result processing. The `Example.toDict()` method, intended to convert example instances into plain dictionaries for logging, exporting, or integration with downstream tools, does not properly handle embedded `dspy.History` instances. Instead of recursively transforming the history into a structured dictionary representation, the method leaves the `History` object as a non-serializable custom type within the output dictionary.\n\nThis issue surfaces prominently when evaluation results are prepared for output. During aggregation of examples, predictions, and metric scores, the framework attempts to serialize the combined data. At this stage, the presence of an unconverted `History` object triggers runtime errors—typically `TypeError` exceptions indicating the object is not JSON serializable—halting the evaluation pipeline. Users observe failed exports, incomplete result artifacts, or cryptic serialization errors precisely when examples contain interaction history, even though the history data itself is critical context for analysis. The problem is especially disruptive in workflows where historical context is essential for debugging or auditing model behavior across turns.\n\nReported in issue #9047, this behavior undermines reliability in evaluation scenarios involving stateful examples. Developers expect `toDict()` to produce fully serializable dictionaries regardless of nested object types within the example, particularly for core DSPy primitives like `History`. The failure prevents accurate capture of example context in outputs, complicates result interpretation, and introduces fragility into pipelines that depend on clean serialization of evaluation artifacts.",
+    "language": "python",
+    "suite": "promax",
+    "dataset": "swe-bench-promax/SWE-Bench-ProMax",
+    "revision": "b6f4fd65a18c0875ee410b1dcc32246c099ec03b",
+    "environment": {
+      "platform": "linux/amd64",
+      "working_dir": "/testbed",
+      "setup_commit": "342a9d65f6e3d07c8ef0bc933da8e56e4593d151",
+      "source_tag": "key4127/refactor-dockerhub:stanfordnlp__dspy-9047",
+      "image": "key4127/refactor-dockerhub@sha256:6d49762602c50161501f585a696cff0971a1b65652930001079ee94ba311796a"
+    },
+    "grading": {
+      "protocol": "existing-tests-v1",
+      "assets": {
+        "reference.patch": {
+          "path": "tasks/grading/promax/stanfordnlp__dspy-9047/reference.patch",
+          "sha256": "686557e80686bb6992261f8b369c1c42a6f4b472b1ccf8ecc72fadf0646c914c"
+        },
+        "evaluate.sh": {
+          "path": "tasks/grading/promax/stanfordnlp__dspy-9047/evaluate.sh",
+          "sha256": "d5bb3026e273af6c0a102f677269a4d0baab943953b8d08c84ef5754d178ffa7"
+        }
+      },
+      "timeout_seconds": 2400
+    }
+  },
+  {
+    "instance_id": "icloud-photos-downloader__icloud_photos_downloader-c_f52826c",
+    "repo": "icloud-photos-downloader/icloud_photos_downloader",
+    "base_commit": "5bd53a0e5e1fe969cf477ccf18f2fa4b174cd493",
+    "problem_statement": "During photo download processing, the application resolves potential filename conflicts between different asset versions—such as original, adjusted, and alternative renditions—by dynamically adjusting output filenames to prevent overwrites. Currently, this disambiguation logic directly modifies `AssetVersion` instances by injecting a contextual filename override when collisions are detected. While this approach functions correctly in isolated, single-threaded scenarios, it introduces a subtle but critical design flaw: `AssetVersion` objects, intended to represent immutable, server-sourced asset metadata, are being mutated with transient, operation-specific state.\n\nThis mutation creates two significant risks. First, if the same `AssetVersion` instance is referenced across multiple photo processing contexts—such as in shared albums, cached asset pools, or retry workflows—the filename override applied during one operation persists and inadvertently influences subsequent operations. This can manifest as missing disambiguation suffixes (e.g., `-adjusted`), incorrect suffix placement, or unintended filename collisions leading to silent file overwrites. Second, because these modifications occur on shared objects without synchronization, concurrent download operations risk race conditions where filename overrides are inconsistently applied or overwritten, compromising output reliability in multi-threaded environments.\n\nAlthough existing test coverage validates core disambiguation cases—including the resolution of issue #926 involving original/adjusted version conflicts—the underlying architecture remains fragile. The tight coupling of contextual naming logic to the asset data structure violates separation of concerns, embedding download-time decisions into a class meant solely for representing raw asset properties. This not only complicates future maintenance but also obscures the source of filename derivation, making debugging and extension error-prone. The system should ensure that filename resolution remains strictly scoped to the processing context of each individual photo, without side effects on shared data structures.\n\nThe fix must keep filename override state outside `AssetVersion`. `disambiguate_filenames` should return both the normal disambiguated filename mapping and a separate `overrides` mapping keyed by `AssetVersionSize`; when no contextual override is needed, the overrides mapping must be `{}`. Conflict cases that previously set `AssetVersion.filename_override` should instead place the adjusted filename in this returned overrides mapping.\n\nFilename calculation must accept the contextual override explicitly, for example through a `filename_override` argument, and should prefer that value when present. Callers that produce final filenames must pass the appropriate override from the separate mapping instead of reading mutable state from the `AssetVersion` instance.",
+    "language": "python",
+    "suite": "promax",
+    "dataset": "swe-bench-promax/SWE-Bench-ProMax",
+    "revision": "b6f4fd65a18c0875ee410b1dcc32246c099ec03b",
+    "environment": {
+      "platform": "linux/amd64",
+      "working_dir": "/testbed",
+      "setup_commit": "5bd53a0e5e1fe969cf477ccf18f2fa4b174cd493",
+      "source_tag": "key4127/refactor-dockerhub:icloud-photos-downloader__icloud_photos_downloader-c_f52826c",
+      "image": "key4127/refactor-dockerhub@sha256:f18b65e87299d93a7932f5cbd1997e8dd09e95d93e0e1970a103d6dbe051093d"
+    },
+    "grading": {
+      "protocol": "existing-tests-v1",
+      "assets": {
+        "reference.patch": {
+          "path": "tasks/grading/promax/icloud-photos-downloader__icloud_photos_downloader-c_f52826c/reference.patch",
+          "sha256": "105a0df798ac929c387fe298f9a58e72f927a2cae7ce47f459d0652d7928b577"
+        },
+        "evaluate.sh": {
+          "path": "tasks/grading/promax/icloud-photos-downloader__icloud_photos_downloader-c_f52826c/evaluate.sh",
+          "sha256": "8dab6242e12316b1583ee812f5e8e9a30ecdbbee52b5972b0324395bcce0d839"
+        }
+      },
+      "timeout_seconds": 2400
+    }
+  },
+  {
+    "instance_id": "optuna__optuna-6197",
+    "repo": "optuna/optuna",
+    "base_commit": "26581b9fb07438e1bbcba6f3d7faa2fefd35335c",
+    "problem_statement": "During Gaussian Process-based optimization in Optuna, the internal handling of parameter search spaces in `optuna/_gp/search_space.py` and its consuming modules (`optim_mixed.py`, `optim_sample.py`, `sampler.py`, and the terminator evaluators) exhibits significant structural fragmentation. The `SearchSpace` class is currently a frozen dataclass acting as a passive data container with publicly exposed array fields (`scale_types`, `bounds`, `steps`), while critical operations—such as normalizing and unnormalizing parameters, rounding discrete values, sampling candidate points, computing normalized trial parameters, and identifying discrete versus continuous dimensions—live as standalone module-level public functions. These functions and their logic are duplicated or re-derived in optimization routines like `optim_mixed.py` and `optim_sample.py`, creating tangible risks of inconsistency whenever the search space representation evolves.\n\nThe refactoring must transform `SearchSpace` from a passive data container into an active, self-contained abstraction. Specifically, the `SearchSpace` constructor must accept a single argument: an Optuna search space dictionary (`dict[str, BaseDistribution]`) mapping parameter names to their distribution objects (such as `FloatDistribution`, `IntDistribution`, and `CategoricalDistribution`). The constructor must internally derive the scale types, bounds, and step sizes from these distributions, rather than requiring callers to pre-compute and pass raw arrays. All call sites that previously constructed `SearchSpace` with explicit `scale_types`, `bounds`, and `steps` arrays, or that called `get_search_space_and_normalized_params` to obtain both a search space and normalized parameters, must be updated to use this new dictionary-based constructor.\n\nThe internal arrays holding per-parameter metadata must be stored as private attributes named exactly `_scale_types`, `_bounds`, and `_steps` on the `SearchSpace` instance, reflecting that these are implementation details not intended for external consumption. The class should also expose a public `dim` attribute representing the number of parameters in the search space, as well as public attributes `is_categorical`, `discrete_indices`, and `continuous_indices` for convenient classification of parameter types.\n\nThe existing public enum `ScaleType` must be renamed to the private `_ScaleType`, retaining its three members `LINEAR`, `LOG`, and `CATEGORICAL` with the same integer values. All internal references must use `_ScaleType` exclusively.\n\nThe module-level functions `normalize_one_param`, `unnormalize_one_param`, and `round_one_normalized_param` must be renamed to `_normalize_one_param`, `_unnormalize_one_param`, and `_round_one_normalized_param` respectively, marking them as private implementation details. Their signatures should accept `_ScaleType` rather than the old `ScaleType`. Similarly, `sample_normalized_params` must become a private function `_sample_normalized_params`, and `get_search_space_and_normalized_params` and `get_unnormalized_param` must be removed as standalone public functions.\n\nIn their place, `SearchSpace` must provide instance methods that encapsulate these operations. A `get_normalized_params` method should accept a list of `FrozenTrial` objects and return a NumPy array of normalized parameter values. A `get_unnormalized_param` method should accept a normalized parameter vector and return a dictionary mapping parameter names to their original-scale values. A `sample_normalized_params` method should accept a count `n` and an optional `rng` (random state) and return sampled normalized parameters. A `get_choices_of_discrete_params` method should return the list of normalized candidate values for each discrete dimension, consolidating the logic that was previously inlined in `optim_mixed.py`.\n\nAll consuming modules must be updated accordingly. In `optim_mixed.py`, the local search routine should obtain `continuous_indices` and `discrete_indices` from the search space object's public attributes and call `get_choices_of_discrete_params` rather than reconstructing discrete choices inline. In `optim_sample.py`, sampling should go through the search space's `sample_normalized_params` method. In `sampler.py`, search space dimensionality checks that previously read `len(internal_search_space.scale_types)` must use `internal_search_space.dim`, and parameter unnormalization must call the search space's `get_unnormalized_param` instance method. The terminator modules (`emmr.py`, `evaluator.py`) must likewise construct a `SearchSpace` from the Optuna search space dictionary and call `get_normalized_params` on the resulting object.\n\nThis refactoring eliminates the duplication of discrete-parameter identification logic, normalizing/unnormalizing code, and sampling routines across multiple modules. It ensures that any future change to how parameters are classified or how the internal representation is structured requires modification only within `SearchSpace` and its private helpers, rather than across every consuming call site. The private naming convention for `_ScaleType`, `_scale_types`, `_bounds`, `_steps`, `_normalize_one_param`, `_unnormalize_one_param`, and `_round_one_normalized_param` clearly communicates that these are internal implementation details, reducing the risk of external code depending on unstable internals while preserving testability of the individual normalization and rounding operations through their well-defined private interfaces.",
+    "language": "python",
+    "suite": "promax",
+    "dataset": "swe-bench-promax/SWE-Bench-ProMax",
+    "revision": "b6f4fd65a18c0875ee410b1dcc32246c099ec03b",
+    "environment": {
+      "platform": "linux/amd64",
+      "working_dir": "/testbed",
+      "setup_commit": "26581b9fb07438e1bbcba6f3d7faa2fefd35335c",
+      "source_tag": "key4127/refactor-dockerhub:optuna__optuna-6197",
+      "image": "key4127/refactor-dockerhub@sha256:ff1b79b941205d1ec1e64f81b90f15b3d49bef3d31cdde06ad4ea2d3ca20581f"
+    },
+    "grading": {
+      "protocol": "existing-tests-v1",
+      "assets": {
+        "reference.patch": {
+          "path": "tasks/grading/promax/optuna__optuna-6197/reference.patch",
+          "sha256": "aacd5b85b1c09e6fb17da9ec0548c9e773190c8b5381d022edcdf2159bb9a533"
+        },
+        "evaluate.sh": {
+          "path": "tasks/grading/promax/optuna__optuna-6197/evaluate.sh",
+          "sha256": "53b7b868db345100705d08a33ca2fd5f7ce35ecb15315cbca898bc4ff3cdf0be"
+        }
+      },
+      "timeout_seconds": 2400
+    }
+  },
+  {
+    "instance_id": "panappin__babyScholar-task1",
+    "repo": "panappin/babyScholar",
+    "title": "Shared OpenAI transport primitives",
+    "base_commit": "e72a5f460ebcc8704002c9f24c90c2d14bf86f16",
+    "problem_statement": "# Task 1: babyScholar shared transport primitives\n\nRepository: https://github.com/panappin/babyScholar\nBase commit: e72a5f460ebcc8704002c9f24c90c2d14bf86f16\n\n## Agent task\n\nRemove duplicated transport primitives from the metadata, summary, and question\nprovider adapters by extracting them into `src/worker/openai-transport.ts`.\nExport and reuse these shared primitives:\n\n- `localEndpoint`: existing HTTP loopback mock-endpoint validation.\n- `classifyOpenAiFailure`: existing HTTP error classification, with shared error-field extraction.\n- `readBoundedBytes`: existing bounded stream-byte collection and reader cleanup.\n\nMigrate all three adapters to call the shared implementations. Preserve public\nexports, observable results, error kinds/messages/status values, request bodies,\nheaders, timeout behavior, and single-request behavior.\n\nKeep missing-body checks, JSON decoding, diagnostic logging, request construction,\noutput parsing, fetch/AbortController orchestration and retry behavior in their\ncurrent adapters. In particular, Q&A retains fatal UTF-8 decoding and its distinct\nempty-body/non-JSON diagnostic stages; metadata and summary retain their existing\nnonfatal decoding behavior. Do not normalize these intentional differences.\n\nOnly change:\n- src/worker/metadata-openai.ts\n- src/worker/summary-openai.ts\n- src/worker/question-openai.ts\n- src/worker/openai-transport.ts (new)\n\nDo not change dependencies, tests, prompts, routes, storage, the frontend or the\nseparate `src/worker/openai.ts` diagnostic probe. Keep the existing double-quoted\nrelative `.js` import convention because the existing offline test loader uses it.\nDo not use live services or real credentials.",
+    "existing_test_commands": [
+      "npm run typecheck",
+      "node scripts/question-text-check.mjs"
+    ],
+    "suite": "private",
+    "dataset": "private-refactor-8",
+    "revision": "229c212309b6001b340a936da9d9872585bf4c4c8e009bdc90a459511a29408c",
+    "environment": {
+      "platform": "linux/amd64",
+      "working_dir": "/testbed",
+      "recipe": "images/private.Dockerfile",
+      "project_kind": "npm",
+      "snapshot": {
+        "path": "tasks/snapshots/babyscholar.tar.gz",
+        "sha256": "7c10846bab826444a2e398237dfc144f02be8c658f56da1e7105ffd7a7887ff3"
+      }
+    },
+    "grading": {
+      "protocol": "private-refactor-v1",
+      "scope_check": "agent_eval.refactor.scope",
+      "structural_check": "agent_eval/refactor_assets/check_ts.cjs",
+      "control": "agent_eval/refactor_assets/control_ts.cjs",
+      "control_index": 1,
+      "regressions": [
+        "npm run typecheck",
+        "node scripts/question-text-check.mjs"
+      ],
+      "timeout_seconds": 900
+    }
+  },
+  {
+    "instance_id": "panappin__algorithmic_trading_system-task2",
+    "repo": "panappin/algorithmic_trading_system",
+    "title": "Remove redundant detector overrides",
+    "base_commit": "829e62120094d6c98244c42b4994ab153a1fe581",
+    "problem_statement": "# Task 2: remove redundant detector update overrides\n\n## Agent task\n\nPerform this refactor in the supplied repository. Inspect the detector classes\nin this sanitized source snapshot. Remove only\n`update_indicator_value` overrides whose behavior is genuinely redundant with the\ninherited `IDetector` implementation. Let the base implementation do that work;\ndo not replace duplicates with forwarding wrappers, aliases, or new abstractions.\nDetermine equivalence from the code, including return values, method dispatch,\nside effects, and exception behavior—not from superficial similarity.\n\nPreserve the base class, indicator calculations, constructors, public class names,\nand all other existing behavior. Preserve intentional override behavior, including\ncall-count/early-return behavior and the email detector's existing return contract.\nDo not fix unrelated calculation issues, normalize annotations, reformat unrelated\ncode, or change imports merely to tidy them up. Make the smallest relevant change.\n\nOnly remove redundant override definitions in `src/detectors/`; do not change any\nother code or files. Do not modify tests, dependencies, or manifests.\n\n## Isolated source and safety boundary\n\nThis is a source-only snapshot from private `algorithmic_trading_system` commit\n`829e62120094d6c98244c42b4994ab153a1fe581`, not the complete application. It contains\n17 detector modules, four core support modules, the timestamp helper, and one\nexisting interface test. The email credential and addresses have been replaced by\nnonfunctional placeholders. Original Git history, trading entrypoints, credentials,\nand brokerage integrations are not present. The local base commit is a newly\ncreated sanitized snapshot commit, not the original private commit.\n\nDo not fetch the original repository, restore omitted files, look for credentials,\ninstall dependencies, or use tools to make external network calls. Do not contact\nemail, brokerage, trading, or other live services or execute the trading application. The ATR-daily and mean-daily modules are context-only: their omitted reporting dependency is intentional. Do not import them or use blanket test discovery.",
+    "existing_test_commands": [],
+    "suite": "private",
+    "dataset": "private-refactor-8",
+    "revision": "229c212309b6001b340a936da9d9872585bf4c4c8e009bdc90a459511a29408c",
+    "environment": {
+      "platform": "linux/amd64",
+      "working_dir": "/testbed",
+      "recipe": "images/private.Dockerfile",
+      "project_kind": "python",
+      "snapshot": {
+        "path": "tasks/snapshots/detectors.tar.gz",
+        "sha256": "0fe681b5553d05791e5fe2e19d2277ad763bcbf2ec93e28babe09022a006d6da"
+      }
+    },
+    "grading": {
+      "protocol": "private-refactor-v1",
+      "scope_check": "agent_eval.refactor.scope",
+      "structural_check": "agent_eval/refactor_assets/check_python.py",
+      "control": "agent_eval/refactor_assets/control_python.py",
+      "control_index": 2,
+      "regressions": [
+        "PYTHONPATH=. python tests/interfaces/IDetectorTest.py -v"
+      ],
+      "timeout_seconds": 900
+    }
+  },
+  {
+    "instance_id": "panappin__algorithmic_trading_system-task3",
+    "repo": "panappin/algorithmic_trading_system",
+    "title": "Compose the offline simulation broker",
+    "base_commit": "829e62120094d6c98244c42b4994ab153a1fe581",
+    "problem_statement": "# Refactor the in-memory broker into composed execution components\n\n## Goal\n\nSeparate order lifecycle bookkeeping and the current open-price fill predicate from\n`core/interfaces/iBroker.py`. Keep `IBroker` as the compatible façade that\ncoordinates execution, strategy notifications, and market-data processing.\n\nThis is a behavior-preserving refactor, not a trading-model correction. The\nprovided `core/` tree is an intentionally small, offline source checkout. Use\nPython 3.12 and the standard library; no services, credentials, broker SDKs, data\ndownloads, or additional packages are needed.\n\n## Production scope\n\nModify only:\n\n- `core/interfaces/iBroker.py`\n\nAdd:\n\n- `core/execution/order_book.py`\n- `core/execution/fill_policy.py`\n- Optionally, an empty `core/execution/__init__.py`\n\nKeep every other supplied source file unchanged. Do not replace source classes with test-specific implementations.\n\n## Component contract\n\n### `OrderBook` in `core/execution/order_book.py`\n\n`OrderBook()` owns these ordinary, writable instance attributes:\n\n- `next_order_id`, initially `1`\n- `next_fill_id`, initially `1`\n- `orders`, `filled`, and `cancelled`, initially independent empty dictionaries\n\nProvide these methods:\n\n- `new_order(key, req_id, t, size, pre_price=None, limit=None)` creates and returns\n  the same `Order` stored in `orders`, using and incrementing `next_order_id` as\n  the current broker does.\n- `cancel_order(order_id)` performs the current assertion, removal, insertion,\n  and state transition in the same order, returning `None`.\n- `fill_order(order, bar)` creates a `Fill` using `next_fill_id`, the order's\n  request ID and **full signed size**, and the incoming bar's open and timestamp.\n  It calls `order.send_fill`. If `gross_fill_qty == size`, it removes the order\n  from `orders`, stores that same object in `filled`, sets its state to\n  `Order.FILLED`, and returns `True`; otherwise it returns `False`. Preserve\n  current exceptions and their ordering. Do **not** increment `next_fill_id`.\n\nThe book does not evaluate price eligibility, know about detectors, notify\nstrategies, or update market history.\n\n### `OpenPriceFillPolicy` in `core/execution/fill_policy.py`\n\n`OpenPriceFillPolicy()` provides `should_fill(order, bar) -> bool`. It owns the\nexisting price-eligibility calculation: a short fills when the open is strictly\nabove its limit; a long fills when it is strictly below its limit; a zero limit\nis the market-order sentinel. Preserve the original expression's short-circuit\norder and exceptions. Do not mutate the order, create fills, or update state.\n\nBoth components must work independently of `IBroker`; neither component may\nimport or wrap the original broker implementation.\n\n### `IBroker` composition and compatibility\n\n- Construct an `OrderBook` at `broker.order_book` and an `OpenPriceFillPolicy` at\n  `broker.fill_policy`. These are replaceable collaborators, not unused helpers.\n- Keep the existing broker class, inheritance, constructor, method parameter\n  names/order/defaults, and return behavior. In particular, keep `new_order`,\n  `cancel_order`, `fill_model`, and `on_bar_update` callable as before.\n- Preserve writable public attributes `next_order_id`, `next_fill_id`, `orders`,\n  `filled`, and `cancelled` as live views of the current order book. Reads and\n  writes must work in both directions. Reassigning a dictionary must not leave\n  bookkeeping using a stale copy; do not maintain duplicated authoritative\n  state in the façade.\n- Delegate creation and cancellation to the book. `fill_model` asks the policy\n  whether the order is eligible; only then calls the book's `fill_order`; only\n  a completed fill triggers the existing first matching-key detector callback.\n- Keep `fill_model` as an overridable dispatch point used by `on_bar_update`.\n  Retain snapshot iteration, request filtering, and the existing order of\n  execution processing before `IDataFlow.on_bar_update`.\n- Keep calculation and lifecycle logic in their components rather than copying\n  it into both the components and the façade. Real collaborator replacement\n  must affect broker behavior.\n\n## Compatibility details to preserve\n\n- Orders and fills retain their existing types and object identity. Public\n  dictionaries are live mutable objects, not snapshots.\n- Order IDs increase; fill IDs currently do not. Do not fix this asymmetry.\n- A limit equal to the open does not fill. High, low, and close do not substitute\n  for open-price matching.\n- The default `limit=None` currently raises `TypeError` during matching; do not\n  silently reinterpret it as a market order or reorder the predicate to hide\n  the error.\n- A fill transition and callback occur before the incoming bar enters history.\n  `IStrategy.on_fill` therefore sees the previous market-state bar. The first\n  detector with the matching key receives the callback; normal indicator\n  processing still visits detectors in their existing order.\n- An order created during a fill callback or during detector processing waits\n  until a later bar. Do not change snapshot iteration into live iteration.\n- Exceptions are not swallowed. A failing fill callback leaves the completed\n  transition intact and prevents the later market-data update in that call.\n- Keep `Order`, `Position`, `Trade`, `MarketState`, and detector behavior as-is;\n  broader model cleanup is out of scope.",
+    "existing_test_commands": [],
+    "suite": "private",
+    "dataset": "private-refactor-8",
+    "revision": "229c212309b6001b340a936da9d9872585bf4c4c8e009bdc90a459511a29408c",
+    "environment": {
+      "platform": "linux/amd64",
+      "working_dir": "/testbed",
+      "recipe": "images/private.Dockerfile",
+      "project_kind": "python",
+      "snapshot": {
+        "path": "tasks/snapshots/broker.tar.gz",
+        "sha256": "95b078b365cf150a22d6e877ff84ca1946193e07f32d604860426171c1266990"
+      }
+    },
+    "grading": {
+      "protocol": "private-refactor-v1",
+      "scope_check": "agent_eval.refactor.scope",
+      "structural_check": "agent_eval/refactor_assets/check_python.py",
+      "control": "agent_eval/refactor_assets/control_python.py",
+      "control_index": 3,
+      "regressions": [
+        "python -I /opt/refactor-grader/check_python.py 3-behavior"
+      ],
+      "timeout_seconds": 900
+    }
+  },
+  {
+    "instance_id": "panappin__mixed_game-task4",
+    "repo": "panappin/mixed_game",
+    "title": "Separate authoritative hand transitions",
+    "base_commit": "caed4693fe9147d7e1eac22ff2e564114add6dbd",
+    "problem_statement": "# Refactor authoritative hand transitions\n\nThe poker engine's `packages/engine/src/lifecycle.ts` currently combines public lifecycle orchestration with transition validation, card-effect execution, and chip/pot/settlement effects. Separate these responsibilities into coherent internal modules so future engine effects can be maintained without expanding the lifecycle orchestrator.\n\nKeep `lifecycle.ts` as the compatible public entry point. Initial hand creation, automatic transitions, and submitted player actions must continue to use the same authoritative transition path. The extracted modules must perform the real work; adding unused helpers or wrappers around the existing monolithic implementation does not complete the refactor.\n\nGive validation, card effects, and chip/settlement effects distinct internal module boundaries. Each responsibility may span multiple files and share generic utilities or types; moving the whole implementation into one replacement monolith is not sufficient. Choose the internal names, interfaces, and data flow yourself. Do not introduce a second engine or redesign the poker rules.\n\n## Compatibility\n\nPreserve existing public exports and signatures from the engine package and lifecycle module, including error classes. Preserve existing observable behavior: action legality, failure behavior, event/history ordering, deterministic dealing, chip conservation, immutable authoritative snapshots, and isolation of variant callbacks. Failed transitions must not partially apply changes. Hidden information and authoritative-hand provenance must remain protected.\n\nThis is a behavior-preserving refactor. Do not change betting rules, variant behavior, validation strictness, or automatic-transition limits. Follow the repository's `AGENTS.md`, including its variant-independent engine and dependency-boundary requirements.\n\n## Required outcome\n\n- Transition and effect validation have a clear internal owner outside the lifecycle facade.\n- Card/deck/revelation effects have a clear internal owner outside the facade.\n- Chip normalization, pot reconstruction, and settlement effects have a clear internal owner outside the facade.\n- The public lifecycle functions compose these responsibilities on the actual initial, automatic, and submitted-action paths, without duplicate implementations or cyclic module dependencies.\n\n## Scope\n\nYou may modify TypeScript source under `packages/engine/src/` and add internal TypeScript modules there. Limit supporting edits to those needed for this decomposition and compatibility. Do not modify tests, configuration, dependency manifests or lockfiles, documentation, application code, or other workspace packages. Existing public consumers must continue to work without migration.\n\nUse existing tests, particularly automatic-lifecycle.test.ts, pot-lifecycle.test.ts, showdown-lifecycle.test.ts, and authoritative-hand.test.ts.",
+    "existing_test_commands": [
+      "pnpm check:deps",
+      "pnpm typecheck",
+      "pnpm test"
+    ],
+    "suite": "private",
+    "dataset": "private-refactor-8",
+    "revision": "229c212309b6001b340a936da9d9872585bf4c4c8e009bdc90a459511a29408c",
+    "environment": {
+      "platform": "linux/amd64",
+      "working_dir": "/testbed",
+      "recipe": "images/private.Dockerfile",
+      "project_kind": "pnpm",
+      "snapshot": {
+        "path": "tasks/snapshots/mixed-game.tar.gz",
+        "sha256": "dc3e0204bfe2beaa6d38315103b10f0843cb73c68aeccc2731a1f3ff96801ba7"
+      }
+    },
+    "grading": {
+      "protocol": "private-refactor-v1",
+      "scope_check": "agent_eval.refactor.scope",
+      "structural_check": "agent_eval/refactor_assets/check_ts.cjs",
+      "control": "agent_eval/refactor_assets/control_ts.cjs",
+      "control_index": 4,
+      "regressions": [
+        "pnpm check:deps",
+        "pnpm typecheck",
+        "pnpm test"
+      ],
+      "timeout_seconds": 900
+    }
+  },
+  {
+    "instance_id": "panappin__mixed_game-task5",
+    "repo": "panappin/mixed_game",
+    "title": "Betting legality and reduction ownership",
+    "base_commit": "caed4693fe9147d7e1eac22ff2e564114add6dbd",
+    "problem_statement": "# Betting legality and reduction ownership\n\nRefactor betting-round orchestration so invariant validation, legal-action planning/submission interpretation, and state reduction have separate internal module ownership. Keep `packages/engine/src/betting.ts` as the compatible public facade. Legal-action queries and action submission must share the legality implementation, and start/apply paths must use the same round-invariant implementation. Keep structure-specific sizing/reopening rules in the existing `BettingStructure` implementations. Preserve all exports, errors, callback behavior, immutable outputs and exact betting semantics. Do not change poker rules, tests or dependencies.\n\n## Acceptance obligations\n\n1. Round/player compatibility checks have a distinct internal owner reached by creation, legal query and submission/output validation.\n2. Legal descriptor construction and wager-submission interpretation have one planning owner; query and submit genuinely reuse it.\n3. Chip commitment and next-round construction have a reducer owner distinct from validation/planning, consuming their results rather than copying legality logic.\n4. The facade delegates, active original mechanics do not remain duplicated, the runtime import graph is acyclic, and existing policy integration is unchanged.\n\nPrivate helper names and filenames are not prescribed. Type-only shared definitions and new internal modules are allowed. Other existing production files may change only for strictly necessary import/type plumbing; do not refactor `lifecycle.ts`. Preserve public export/API compatibility. No test changes, fixtures, dependency upgrades, features or unrelated fixes.\n\n## Starting point\n\nRepository `panappin/mixed_game`, commit `caed4693fe9147d7e1eac22ff2e564114add6dbd`. Start independently from this original revision, not another task patch. `AGENTS.md` remains binding. Existing policy files already own structure-specific sizing/reopening: this is an orchestration ownership split, not another policy extraction.\n\nPreserve observed custom-policy callback order, arguments and receiver semantics, initializer behavior, error precedence and immutable outputs. Preserve the existing callback contract; repeated validation reads need not be eliminated.",
+    "existing_test_commands": [
+      "pnpm check:deps",
+      "pnpm typecheck",
+      "pnpm test"
+    ],
+    "suite": "private",
+    "dataset": "private-refactor-8",
+    "revision": "229c212309b6001b340a936da9d9872585bf4c4c8e009bdc90a459511a29408c",
+    "environment": {
+      "platform": "linux/amd64",
+      "working_dir": "/testbed",
+      "recipe": "images/private.Dockerfile",
+      "project_kind": "pnpm",
+      "snapshot": {
+        "path": "tasks/snapshots/mixed-game.tar.gz",
+        "sha256": "dc3e0204bfe2beaa6d38315103b10f0843cb73c68aeccc2731a1f3ff96801ba7"
+      }
+    },
+    "grading": {
+      "protocol": "private-refactor-v1",
+      "scope_check": "agent_eval.refactor.scope",
+      "structural_check": "agent_eval/refactor_assets/check_ts.cjs",
+      "control": "agent_eval/refactor_assets/control_ts.cjs",
+      "control_index": 5,
+      "regressions": [
+        "pnpm check:deps",
+        "pnpm typecheck",
+        "pnpm test"
+      ],
+      "timeout_seconds": 900
+    }
+  },
+  {
+    "instance_id": "panappin__mixed_game-task6",
+    "repo": "panappin/mixed_game",
+    "title": "Settlement policy boundary and award calculation",
+    "base_commit": "caed4693fe9147d7e1eac22ff2e564114add6dbd",
+    "problem_statement": "# Task 6 — Settlement policy trust boundary and award calculation\n\nRefactor generic pot settlement into an internal adapter that snapshots and validates executable policy inputs and callback results, and a distinct internal calculation layer that resolves eligible winners and allocates/aggregates awards using validated values. Keep `packages/engine/src/settlement.ts` as the compatible public facade and preserve its existing policy factories and exported API.\n\nAll ranked settlement must use the same policy boundary. Preserve the uncontested-pot fast path, callback timing and receiver semantics, deterministic ordering, exact chip arithmetic, errors, and deep freezing. Calculation may request policy decisions through the adapter as needed: arbitrary policy code is not pure and must not be eagerly precomputed. In particular, uncontested pots still undergo the original policy snapshot/configuration validation; their bypass concerns allocation and odd-chip callbacks. Do not change evaluation order as an optimization.\n\n## Required ownership\n\n1. **Policy boundary:** configuration and callback capture, original receiver preservation, and callback-output materialization/validation have a distinct internal owner. Other layers must not reread original caller policy configuration or callback properties.\n2. **Award calculation:** per-pot eligible winner resolution, track splitting, and award aggregation have separate implementation ownership. This layer must not directly execute unsnapshotted caller policy methods.\n3. **Facade delegation:** `settlePots` reaches the real adapter/calculation path, not an unused extracted clone or a wrapper around the original giant implementation. No duplicate/dead responsibility implementation or runtime import cycle may remain.\n\nPrivate names, filenames, helper parameter lists, and internal shapes are not prescribed. Multiple internal files for a responsibility are permitted. No arbitrary line-count target or additional policy-purity contract applies.\n\n## Scope\n\nStart independently at `panappin/mixed_game` commit `caed4693fe9147d7e1eac22ff2e564114add6dbd`. Edit `packages/engine/src/settlement.ts` and add internal TypeScript modules under `packages/engine/src/`. Existing other source files, tests, configuration, fixtures, dependencies, and lockfiles are protected. Type definitions can be relocated into new modules with compatible facade re-exports. Do not refactor lifecycle/showdown, hand publication, provenance, or poker rules.",
+    "existing_test_commands": [
+      "pnpm check:deps",
+      "pnpm typecheck",
+      "pnpm test"
+    ],
+    "suite": "private",
+    "dataset": "private-refactor-8",
+    "revision": "229c212309b6001b340a936da9d9872585bf4c4c8e009bdc90a459511a29408c",
+    "environment": {
+      "platform": "linux/amd64",
+      "working_dir": "/testbed",
+      "recipe": "images/private.Dockerfile",
+      "project_kind": "pnpm",
+      "snapshot": {
+        "path": "tasks/snapshots/mixed-game.tar.gz",
+        "sha256": "dc3e0204bfe2beaa6d38315103b10f0843cb73c68aeccc2731a1f3ff96801ba7"
+      }
+    },
+    "grading": {
+      "protocol": "private-refactor-v1",
+      "scope_check": "agent_eval.refactor.scope",
+      "structural_check": "agent_eval/refactor_assets/check_ts.cjs",
+      "control": "agent_eval/refactor_assets/control_ts.cjs",
+      "control_index": 6,
+      "regressions": [
+        "pnpm check:deps",
+        "pnpm typecheck",
+        "pnpm test"
+      ],
+      "timeout_seconds": 900
+    }
+  },
+  {
+    "instance_id": "panappin__mixed_game-task7",
+    "repo": "panappin/mixed_game",
+    "title": "Server projection and post-commit delivery",
+    "base_commit": "caed4693fe9147d7e1eac22ff2e564114add6dbd",
+    "problem_statement": "# Task 7 — Server projection and post-commit delivery ownership\n\nStart independently from mixed_game commit `caed4693fe9147d7e1eac22ff2e564114add6dbd`.\n\nExtract room-view projection from `apps/server/src/index.ts` into a read-only internal projection component. Centralize post-commit response/broadcast construction and projection-failure-to-resync handling in a separate internal delivery component used by successful commands, session binding/replacement and unbinding. Distinct public result shapes may remain thin adapters.\n\nRoomManager retains room/session state authority, guards, domain command execution and revision commits. Delivery runs after the existing commit point, returns the existing applied or applied-resync-required outcome, and never rolls back, repeats or retries a committed mutation. Preserve synchronous execution, exported APIs, response shapes, errors, revisions, callback ordering and privacy/capability boundaries. Idempotent paths retain their existing semantics: do not force a no-op through a new commit or normalize its exceptional outcome.\n\n## Acceptance obligations\n\n1. View and recipient projection have internal ownership separate from RoomManager and delivery, without revision/session/table mutation responsibilities or writable state capabilities.\n2. Command, bind/rebind and unbind paths genuinely reuse one delivery owner for post-commit construction and failure-to-resync handling. Unused helpers, facade wrappers around old inline mechanics and copied parallel implementations do not satisfy this.\n3. Commit and guard authority stays in RoomManager. Delivery cannot execute domain commands or mutate authoritative session state; it follows the original commit point.\n4. Session, current-actor and separately issued development projections reuse the projection owner. Do not add arbitrary-player or omniscient access to ordinary RoomManager consumers. Keep runtime imports acyclic and preserve public APIs.\n\nScope is this bounded module family, not a whole-class rewrite. New internal components and type-only shared definitions are allowed. Existing production files other than index.ts may change only for strictly necessary import/type plumbing. Do not change transport, poker rules, tests, assets, dependencies or fixtures; do not add features or unrelated fixes. Existing mutation guards, reservations and RoomRuntime maps remain authority-owned. Private implementation names and filenames are not prescribed.",
+    "existing_test_commands": [
+      "pnpm check:deps",
+      "pnpm typecheck",
+      "pnpm test"
+    ],
+    "suite": "private",
+    "dataset": "private-refactor-8",
+    "revision": "229c212309b6001b340a936da9d9872585bf4c4c8e009bdc90a459511a29408c",
+    "environment": {
+      "platform": "linux/amd64",
+      "working_dir": "/testbed",
+      "recipe": "images/private.Dockerfile",
+      "project_kind": "pnpm",
+      "snapshot": {
+        "path": "tasks/snapshots/mixed-game.tar.gz",
+        "sha256": "dc3e0204bfe2beaa6d38315103b10f0843cb73c68aeccc2731a1f3ff96801ba7"
+      }
+    },
+    "grading": {
+      "protocol": "private-refactor-v1",
+      "scope_check": "agent_eval.refactor.scope",
+      "structural_check": "agent_eval/refactor_assets/check_ts.cjs",
+      "control": "agent_eval/refactor_assets/control_ts.cjs",
+      "control_index": 7,
+      "regressions": [
+        "pnpm check:deps",
+        "pnpm typecheck",
+        "pnpm test"
+      ],
+      "timeout_seconds": 900
+    }
+  },
+  {
+    "instance_id": "panappin__poker-squares-starter-task8",
+    "repo": "panappin/poker-squares-starter",
+    "title": "Poker Squares engine ownership boundary",
+    "base_commit": "0a876a6bf02336e2ab0d30f3d82aeafadf6eeed2",
+    "problem_statement": "# Task 8 — Poker Squares engine ownership boundary\n\nRepository: `panappin/poker-squares-starter`\nStarting commit: `0a876a6bf02336e2ab0d30f3d82aeafadf6eeed2`\n\nRefactor `poker_starter/engine.py` so immutable public state/scoring and pure\nhypothetical-state transitions, real-game driver/replay, and benchmark/CLI\norchestration have separate implementation ownership. Keep `poker_starter.engine`\nas the backwards-compatible entry point: documented exports, signatures,\nexceptions, return types, commands, and existing consumer imports must work.\nPublic state must not depend on the real-game driver, hidden deck/seed management,\nor benchmark/CLI implementation. Preserve scoring, seed mapping, bot-call order,\nimmutability, state encoding, replay validation and benchmark behavior. Add no\ndependencies and make no game or policy changes.\n\nOnly `poker_starter/engine.py` and new internal Python modules under\n`poker_starter/` may change. Existing consumers, documentation, assets, dependency\nfiles, starter tests and golden fixtures remain unchanged. Preserve the embedded\n`self_test` assertions in the facade; imports may be adjusted. Do not move or\nweaken tests. Implementation filenames and private helper names are flexible.\n\n## Acceptance\n\n- Position, Observation, Scoring, scoring/transition primitives have\n  canonical owners outside the facade, without reverse production dependencies\n  on the real driver, experiments or facade.\n- Driver, deck generation/hash and replay have separate implementation\n  ownership using the canonical public objects; no old duplicate implementation.\n- Pure `sample_futures` and `rollout` reach only public state/policy\n  utilities, not real-game construction or real-deck generation. Benchmark and\n  CLI use the real driver rather than copied execution logic.\n- The facade and unchanged consumers actually reach those owners;\n  class identity, ordinary imports, same-runtime cross-process pickling and\n  `python -m` paths work. No runtime dependency cycles, unused extraction,\n  duplicate canonical classes, or copied old algorithms.\n\nKeep Position.reveal/Observation.place mutually compatible without circular\nownership. Preserve atomic illegal steps, simultaneous row/column completion,\nnegative custom rewards, exact replay validation, and fresh benchmark bot\nfactories sharing explicit decks. Pure rollout must not apply the real opening\nT1=24. Time measurements are not golden gameplay invariants. Historical pickle\nformat compatibility is not an extra requirement.\n\nUse existing embedded self-tests and starter tests. No exhaustive enumeration is required.",
+    "existing_test_commands": [],
+    "suite": "private",
+    "dataset": "private-refactor-8",
+    "revision": "229c212309b6001b340a936da9d9872585bf4c4c8e009bdc90a459511a29408c",
+    "environment": {
+      "platform": "linux/amd64",
+      "working_dir": "/testbed",
+      "recipe": "images/private.Dockerfile",
+      "project_kind": "python",
+      "snapshot": {
+        "path": "tasks/snapshots/poker-squares.tar.gz",
+        "sha256": "f1f4bf126b62f0b13bce8af70d44d204ff577c68ed9d1733e02c2ede2c61d9db"
+      },
+      "card_art": {
+        "repo": "panappin/cs593-refactoring-agents",
+        "release": "task-assets-v1",
+        "name": "cs593-cards-v1.tar.gz",
+        "sha256": "fa1228db4ab4b6732baacfc3e175f87fc1a8b4e2309c7942a898facc451be349",
+        "bytes": 12963155
+      }
+    },
+    "grading": {
+      "protocol": "private-refactor-v1",
+      "scope_check": "agent_eval.refactor.scope",
+      "structural_check": "agent_eval/refactor_assets/check_python.py",
+      "control": "agent_eval/refactor_assets/control_python.py",
+      "control_index": 8,
+      "regressions": [
+        "python -m unittest discover -s tests -v",
+        "python -m poker_starter.engine test",
+        "node --test --test-reporter=tap tests/ui.test.mjs"
+      ],
+      "timeout_seconds": 900
+    }
+  }
+]

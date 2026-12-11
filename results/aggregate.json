@@ -1,0 +1,500 @@
+{
+  "overall": {
+    "graded": 80,
+    "passed": 54
+  },
+  "by_method": {
+    "mini": {
+      "passed": 8,
+      "graded": 16
+    },
+    "standard": {
+      "passed": 11,
+      "graded": 16
+    },
+    "graphify": {
+      "passed": 10,
+      "graded": 16
+    },
+    "graphify-plan": {
+      "passed": 14,
+      "graded": 16
+    },
+    "role-split": {
+      "passed": 11,
+      "graded": 16
+    }
+  },
+  "by_suite_and_method": [
+    {
+      "cohort": "promax",
+      "method": "mini",
+      "graded": 8,
+      "passed": 3,
+      "failed": 5,
+      "missing": 0,
+      "pass_rate_graded": 0.375,
+      "totals": {
+        "step_count": {
+          "recorded_sum": 116,
+          "cells_with_data": 8
+        },
+        "api_calls": {
+          "recorded_sum": 116,
+          "cells_with_data": 8
+        },
+        "model_attempts": {
+          "recorded_sum": 116,
+          "cells_with_data": 8
+        },
+        "input_tokens": {
+          "recorded_sum": 1504978,
+          "cells_with_data": 8
+        },
+        "output_tokens": {
+          "recorded_sum": 33745,
+          "cells_with_data": 8
+        },
+        "cached_input_tokens": {
+          "recorded_sum": 1321861,
+          "cells_with_data": 8
+        },
+        "reasoning_tokens": {
+          "recorded_sum": 10058,
+          "cells_with_data": 8
+        },
+        "cost_usd": {
+          "recorded_sum": 0.11238516999999999,
+          "cells_with_data": 8
+        },
+        "total_seconds": {
+          "recorded_sum": 693.0083344999584,
+          "cells_with_data": 8
+        }
+      }
+    },
+    {
+      "cohort": "promax",
+      "method": "standard",
+      "graded": 8,
+      "passed": 5,
+      "failed": 3,
+      "missing": 0,
+      "pass_rate_graded": 0.625,
+      "totals": {
+        "step_count": {
+          "recorded_sum": 122,
+          "cells_with_data": 8
+        },
+        "api_calls": {
+          "recorded_sum": 123.0,
+          "cells_with_data": 8
+        },
+        "model_attempts": {
+          "recorded_sum": 111,
+          "cells_with_data": 7
+        },
+        "input_tokens": {
+          "recorded_sum": 1710429,
+          "cells_with_data": 8
+        },
+        "output_tokens": {
+          "recorded_sum": 39188,
+          "cells_with_data": 8
+        },
+        "cached_input_tokens": {
+          "recorded_sum": null,
+          "cells_with_data": 0
+        },
+        "reasoning_tokens": {
+          "recorded_sum": null,
+          "cells_with_data": 0
+        },
+        "cost_usd": {
+          "recorded_sum": 0.12182383999999999,
+          "cells_with_data": 8
+        },
+        "total_seconds": {
+          "recorded_sum": 2506.6426050999435,
+          "cells_with_data": 8
+        }
+      }
+    },
+    {
+      "cohort": "promax",
+      "method": "graphify",
+      "graded": 8,
+      "passed": 3,
+      "failed": 5,
+      "missing": 0,
+      "pass_rate_graded": 0.375,
+      "totals": {
+        "step_count": {
+          "recorded_sum": 151,
+          "cells_with_data": 8
+        },
+        "api_calls": {
+          "recorded_sum": 153.0,
+          "cells_with_data": 8
+        },
+        "model_attempts": {
+          "recorded_sum": 139,
+          "cells_with_data": 7
+        },
+        "input_tokens": {
+          "recorded_sum": 2235070,
+          "cells_with_data": 8
+        },
+        "output_tokens": {
+          "recorded_sum": 32722,
+          "cells_with_data": 8
+        },
+        "cached_input_tokens": {
+          "recorded_sum": null,
+          "cells_with_data": 0
+        },
+        "reasoning_tokens": {
+          "recorded_sum": null,
+          "cells_with_data": 0
+        },
+        "cost_usd": {
+          "recorded_sum": 0.12342642,
+          "cells_with_data": 8
+        },
+        "total_seconds": {
+          "recorded_sum": 1541.0118258998846,
+          "cells_with_data": 8
+        }
+      }
+    },
+    {
+      "cohort": "promax",
+      "method": "graphify-plan",
+      "graded": 8,
+      "passed": 6,
+      "failed": 2,
+      "missing": 0,
+      "pass_rate_graded": 0.75,
+      "totals": {
+        "step_count": {
+          "recorded_sum": 169,
+          "cells_with_data": 8
+        },
+        "api_calls": {
+          "recorded_sum": 169.0,
+          "cells_with_data": 8
+        },
+        "model_attempts": {
+          "recorded_sum": 169,
+          "cells_with_data": 8
+        },
+        "input_tokens": {
+          "recorded_sum": 5373615,
+          "cells_with_data": 8
+        },
+        "output_tokens": {
+          "recorded_sum": 82984,
+          "cells_with_data": 8
+        },
+        "cached_input_tokens": {
+          "recorded_sum": null,
+          "cells_with_data": 0
+        },
+        "reasoning_tokens": {
+          "recorded_sum": null,
+          "cells_with_data": 0
+        },
+        "cost_usd": {
+          "recorded_sum": 0.34380069999999996,
+          "cells_with_data": 8
+        },
+        "total_seconds": {
+          "recorded_sum": 2291.3304684999166,
+          "cells_with_data": 8
+        }
+      }
+    },
+    {
+      "cohort": "promax",
+      "method": "role-split",
+      "graded": 8,
+      "passed": 5,
+      "failed": 3,
+      "missing": 0,
+      "pass_rate_graded": 0.625,
+      "totals": {
+        "step_count": {
+          "recorded_sum": 376,
+          "cells_with_data": 8
+        },
+        "api_calls": {
+          "recorded_sum": 380,
+          "cells_with_data": 8
+        },
+        "model_attempts": {
+          "recorded_sum": 380,
+          "cells_with_data": 8
+        },
+        "input_tokens": {
+          "recorded_sum": 5023351,
+          "cells_with_data": 8
+        },
+        "output_tokens": {
+          "recorded_sum": 85738,
+          "cells_with_data": 8
+        },
+        "cached_input_tokens": {
+          "recorded_sum": null,
+          "cells_with_data": 0
+        },
+        "reasoning_tokens": {
+          "recorded_sum": null,
+          "cells_with_data": 0
+        },
+        "cost_usd": {
+          "recorded_sum": 0.34219031999999994,
+          "cells_with_data": 8
+        },
+        "total_seconds": {
+          "recorded_sum": 3447.3235806999146,
+          "cells_with_data": 8
+        }
+      }
+    },
+    {
+      "cohort": "refactor",
+      "method": "mini",
+      "graded": 8,
+      "passed": 5,
+      "failed": 3,
+      "missing": 0,
+      "pass_rate_graded": 0.625,
+      "totals": {
+        "step_count": {
+          "recorded_sum": 110,
+          "cells_with_data": 8
+        },
+        "api_calls": {
+          "recorded_sum": 110,
+          "cells_with_data": 8
+        },
+        "model_attempts": {
+          "recorded_sum": 110,
+          "cells_with_data": 8
+        },
+        "input_tokens": {
+          "recorded_sum": 1432450,
+          "cells_with_data": 8
+        },
+        "output_tokens": {
+          "recorded_sum": 39496,
+          "cells_with_data": 8
+        },
+        "cached_input_tokens": {
+          "recorded_sum": 1261021,
+          "cells_with_data": 8
+        },
+        "reasoning_tokens": {
+          "recorded_sum": 9122,
+          "cells_with_data": 8
+        },
+        "cost_usd": {
+          "recorded_sum": 0.11525012,
+          "cells_with_data": 8
+        },
+        "total_seconds": {
+          "recorded_sum": 844.2309621999739,
+          "cells_with_data": 8
+        }
+      }
+    },
+    {
+      "cohort": "refactor",
+      "method": "standard",
+      "graded": 8,
+      "passed": 6,
+      "failed": 2,
+      "missing": 0,
+      "pass_rate_graded": 0.75,
+      "totals": {
+        "step_count": {
+          "recorded_sum": 119,
+          "cells_with_data": 8
+        },
+        "api_calls": {
+          "recorded_sum": 120.0,
+          "cells_with_data": 8
+        },
+        "model_attempts": {
+          "recorded_sum": 120,
+          "cells_with_data": 8
+        },
+        "input_tokens": {
+          "recorded_sum": 1984437,
+          "cells_with_data": 8
+        },
+        "output_tokens": {
+          "recorded_sum": 38248,
+          "cells_with_data": 8
+        },
+        "cached_input_tokens": {
+          "recorded_sum": null,
+          "cells_with_data": 0
+        },
+        "reasoning_tokens": {
+          "recorded_sum": null,
+          "cells_with_data": 0
+        },
+        "cost_usd": {
+          "recorded_sum": 0.14122236,
+          "cells_with_data": 8
+        },
+        "total_seconds": {
+          "recorded_sum": 967.806713399943,
+          "cells_with_data": 8
+        }
+      }
+    },
+    {
+      "cohort": "refactor",
+      "method": "graphify",
+      "graded": 8,
+      "passed": 7,
+      "failed": 1,
+      "missing": 0,
+      "pass_rate_graded": 0.875,
+      "totals": {
+        "step_count": {
+          "recorded_sum": 130,
+          "cells_with_data": 8
+        },
+        "api_calls": {
+          "recorded_sum": 130.0,
+          "cells_with_data": 8
+        },
+        "model_attempts": {
+          "recorded_sum": 130,
+          "cells_with_data": 8
+        },
+        "input_tokens": {
+          "recorded_sum": 2103203,
+          "cells_with_data": 8
+        },
+        "output_tokens": {
+          "recorded_sum": 36253,
+          "cells_with_data": 8
+        },
+        "cached_input_tokens": {
+          "recorded_sum": null,
+          "cells_with_data": 0
+        },
+        "reasoning_tokens": {
+          "recorded_sum": null,
+          "cells_with_data": 0
+        },
+        "cost_usd": {
+          "recorded_sum": 0.13728804,
+          "cells_with_data": 8
+        },
+        "total_seconds": {
+          "recorded_sum": 1013.464096899901,
+          "cells_with_data": 8
+        }
+      }
+    },
+    {
+      "cohort": "refactor",
+      "method": "graphify-plan",
+      "graded": 8,
+      "passed": 8,
+      "failed": 0,
+      "missing": 0,
+      "pass_rate_graded": 1.0,
+      "totals": {
+        "step_count": {
+          "recorded_sum": 157,
+          "cells_with_data": 8
+        },
+        "api_calls": {
+          "recorded_sum": 158.0,
+          "cells_with_data": 8
+        },
+        "model_attempts": {
+          "recorded_sum": 158,
+          "cells_with_data": 8
+        },
+        "input_tokens": {
+          "recorded_sum": 4820206,
+          "cells_with_data": 8
+        },
+        "output_tokens": {
+          "recorded_sum": 80467,
+          "cells_with_data": 8
+        },
+        "cached_input_tokens": {
+          "recorded_sum": null,
+          "cells_with_data": 0
+        },
+        "reasoning_tokens": {
+          "recorded_sum": null,
+          "cells_with_data": 0
+        },
+        "cost_usd": {
+          "recorded_sum": 0.31340262999999996,
+          "cells_with_data": 8
+        },
+        "total_seconds": {
+          "recorded_sum": 1551.1193019999191,
+          "cells_with_data": 8
+        }
+      }
+    },
+    {
+      "cohort": "refactor",
+      "method": "role-split",
+      "graded": 8,
+      "passed": 6,
+      "failed": 2,
+      "missing": 0,
+      "pass_rate_graded": 0.75,
+      "totals": {
+        "step_count": {
+          "recorded_sum": 314,
+          "cells_with_data": 8
+        },
+        "api_calls": {
+          "recorded_sum": 321,
+          "cells_with_data": 8
+        },
+        "model_attempts": {
+          "recorded_sum": 321,
+          "cells_with_data": 8
+        },
+        "input_tokens": {
+          "recorded_sum": 4095680,
+          "cells_with_data": 8
+        },
+        "output_tokens": {
+          "recorded_sum": 73514,
+          "cells_with_data": 8
+        },
+        "cached_input_tokens": {
+          "recorded_sum": null,
+          "cells_with_data": 0
+        },
+        "reasoning_tokens": {
+          "recorded_sum": null,
+          "cells_with_data": 0
+        },
+        "cost_usd": {
+          "recorded_sum": 0.28387958,
+          "cells_with_data": 8
+        },
+        "total_seconds": {
+          "recorded_sum": 2070.346294300107,
+          "cells_with_data": 8
+        }
+      }
+    }
+  ]
+}

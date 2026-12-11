@@ -1,0 +1,2 @@
+#!/bin/sh
+exec /opt/agent-eval-graphify/venv/bin/python /opt/agent-eval-graphify/graph_tools.py graph_refresh "$@"

@@ -1,0 +1,38 @@
+tools:
+  graph_lookup:
+    signature: "graph_lookup <operation> <target>"
+    docstring: "Look up graph definitions, callers, callees, importers, existing tests, a file outline, or vocabulary matching candidate terms. Returns bounded source references and graph freshness."
+    arguments:
+      - name: operation
+        type: string
+        enum: [def, callers, callees, importers, tests, outline, vocabulary]
+        description: "Structural lookup operation. vocabulary returns graph tokens matching target terms."
+        required: true
+      - name: target
+        type: string
+        description: "Symbol, file, or space-separated candidate vocabulary terms."
+        required: true
+  graph_query:
+    signature: "graph_query <terms>"
+    docstring: "Retrieve a bounded subgraph for a broad structural question, using tokens previously returned by graph_lookup vocabulary."
+    arguments:
+      - name: terms
+        type: string
+        description: "Up to 12 space-separated tokens from the graph vocabulary."
+        required: true
+  graph_path:
+    signature: "graph_path <source> <target>"
+    docstring: "Find a directed call chain between two graph symbols, with source locations."
+    arguments:
+      - name: source
+        type: string
+        description: "Starting symbol; use a qualified name if ambiguous."
+        required: true
+      - name: target
+        type: string
+        description: "Destination symbol."
+        required: true
+  graph_refresh:
+    signature: "graph_refresh"
+    docstring: "Refresh the code graph after edits. Local code parsing only; changes graph artifacts outside the repository. Can take several minutes."
+    arguments: []

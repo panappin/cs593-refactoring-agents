@@ -1,0 +1,8 @@
+Review the diff below. Check that source changes address the issue and affected
+callers, and run the relevant existing repository tests after your latest edits.
+Do not create tests or reproduction scripts. Revert accidental edits to existing
+test files. Remove temporary files from the patch. Then call submit again.
+
+<diff>
+{{diff}}
+</diff>

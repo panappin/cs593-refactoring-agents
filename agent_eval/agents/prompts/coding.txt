@@ -1,0 +1,19 @@
+Work in {{working_dir}} and resolve this issue:
+
+<issue>
+{{problem_statement}}
+</issue>
+
+Inspect the relevant source and follow the affected behavior through its callers.
+Make the smallest source change that resolves the issue, including affected callers.
+Use the repository's existing tests to check the change and relevant regressions.
+Do not create generated tests or reproduction scripts. Do not edit existing tests.
+This includes custom inline assertions and reproduction snippets; use existing
+repository tests for validation. Source-editing scripts are allowed.
+Do not use historical task-specific solutions or plans, external issues, or patches.
+Before submitting, review the diff and run the relevant existing tests. If a test
+cannot run, report that accurately; do not infer success from an unexecuted test.
+Use exactly one tool call per response, with only its documented arguments.
+The bash tool accepts only command, for example {"command": "pwd"}.
+Do not add timeout, yield_time_ms, or other terminal-interface arguments.
+When finished, call submit and follow its review instructions.
