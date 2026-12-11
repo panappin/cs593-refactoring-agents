@@ -14,7 +14,9 @@ The single-session planning skill specifies design, invariants, affected consume
 
 ## Install from the private repository
 
-Use 64-bit CPython **3.12**, Git, GitHub CLI (`gh`) authenticated with read access to this private repository, and a running Docker engine for **Linux/amd64**. Windows uses Docker Desktop with its Linux backend. Linux can use Docker Engine. Docker Desktop on Apple Silicon needs amd64 emulation. Internet access is needed for installation and uncached images or assets. Each container defaults to 4 CPUs and 12 GiB. Leave headroom for Docker and overlapping containers. On smaller hosts, set `PROMAX_DOCKER_CPUS` and `PROMAX_DOCKER_MEMORY` in the shell. Pull and build one selected task at a time. The host supplies the OpenAI key only for live inference.
+You need 64-bit CPython **3.12**, Git, GitHub CLI (`gh`) signed in to an account with read access to this private repository, and Docker configured to run **Linux/amd64** containers. On Windows, use Docker Desktop with its Linux backend. On Linux, you can use Docker Engine. On Apple Silicon, enable amd64 emulation in Docker Desktop. You need internet access to install dependencies and download uncached images or assets.
+
+Each container defaults to 4 CPUs and 12 GiB. Leave headroom for Docker and overlapping containers. On smaller hosts, set `PROMAX_DOCKER_CPUS` and `PROMAX_DOCKER_MEMORY` in your shell. Pull and build one selected task at a time. You only need your OpenAI API key for live inference.
 
 ```shell
 gh auth login
@@ -47,13 +49,13 @@ The installer checks out the exact upstream SWE-agent commit under `.vendor/` so
 
 ## Run one task
 
-Before a live run, enter the instructor's own key for this terminal. PowerShell reads the key with a hidden prompt.
+Before you start a live run, enter your OpenAI API key in the terminal where you'll run the agent. In PowerShell, use this hidden prompt.
 
 ```powershell
 $env:OPENAI_API_KEY = [System.Net.NetworkCredential]::new('', (Read-Host 'OpenAI API key' -AsSecureString)).Password
 ```
 
-Bash can also read it with a hidden prompt.
+In Bash, use this hidden prompt.
 
 ```bash
 read -rsp 'OpenAI API key: ' OPENAI_API_KEY
@@ -78,9 +80,9 @@ python -m agent_eval run --task stanfordnlp__dspy-9047 --methods all --output ru
 python -m agent_eval report runs/dspy-all
 ```
 
-Override settings with `--model openai/<model-id>`, `--reasoning-effort low|medium|high`, `--max-cost <USD>` and `--max-steps <count>`. Use a model available to the supplied API key. Budgets are checked between model calls and a final call can overshoot. Running all five authorizes five separate task budgets.
+Override settings with `--model openai/<model-id>`, `--reasoning-effort low|medium|high`, `--max-cost <USD>` and `--max-steps <count>`. Choose a model your API key can access. The runner checks your budget between model calls, so the final call can overshoot. When you run all five methods, you authorize a separate budget for each one.
 
-**Regrade a saved submission** with Docker, using the same task revision. Both a single run directory and the parent of a five-method run are accepted.
+**Regrade a saved submission** with Docker, using the same task revision. You can pass a single run directory or the parent directory of a five-method run.
 
 ```shell
 python -m agent_eval evaluate --run runs/dspy-plan
